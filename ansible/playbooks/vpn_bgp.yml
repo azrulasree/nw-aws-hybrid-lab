@@ -1,0 +1,32 @@
+---
+# Builds the on-prem side of the AWS Site-to-Site VPN from Terraform outputs.
+# Run after: terraform output -json > ../ansible/aws_vpn.json
+- name: Configure IPsec + BGP to AWS on the IOS-XE edge
+  hosts: vpn_edge
+  gather_facts: false
+  vars:
+    tf: "{{ lookup('file', playbook_dir + '/../aws_vpn.json') | from_json }}"
+    vpn: "{{ tf.vpn_tunnels.value }}"
+  tasks:
+    - name: Render and push VPN/BGP config
+      cisco.ios.ios_config:
+        src: ../templates/iosxe_vpn_bgp.j2
+        save_when: modified
+      register: push
+
+    - name: Wait for BGP to establish
+      cisco.ios.ios_command:
+        commands: show ip bgp summary
+        wait_for:
+          - result[0] contains {{ vpn.tunnel1.inside_aws_ip }}
+        retries: 10
+        interval: 15
+
+- name: Configure Huawei CE core to peer with the edge
+  hosts: huawei_core
+  gather_facts: false
+  tasks:
+    - name: Render and push VRP BGP config
+      community.network.ce_config:
+        src: ../templates/vrp_bgp.j2
+        save: true

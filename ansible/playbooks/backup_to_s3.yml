@@ -1,0 +1,38 @@
+---
+# Pulls running configs from all devices and uploads them to the versioned S3 bucket.
+# Schedule with cron, e.g. 0 2 * * * ansible-playbook playbooks/backup_to_s3.yml
+- name: Back up device configs to S3
+  hosts: all
+  gather_facts: false
+  vars:
+    stamp: "{{ lookup('pipe', 'date +%Y%m%d') }}"
+    local_dir: "{{ playbook_dir }}/../backups"
+  tasks:
+    - name: Collect running config (IOS-XE)
+      cisco.ios.ios_command:
+        commands: show running-config
+      register: cfg_ios
+      when: ansible_network_os == 'cisco.ios.ios'
+
+    - name: Collect current config (Huawei VRP)
+      community.network.ce_command:
+        commands: display current-configuration
+      register: cfg_ce
+      when: ansible_network_os == 'community.network.ce'
+
+    - name: Write config locally
+      delegate_to: localhost
+      ansible.builtin.copy:
+        content: "{{ (cfg_ios.stdout | default(cfg_ce.stdout))[0] }}"
+        dest: "{{ local_dir }}/{{ inventory_hostname }}.cfg"
+        mode: "0600"
+
+    - name: Upload to S3 (bucket versioning keeps history)
+      delegate_to: localhost
+      amazon.aws.s3_object:
+        bucket: "{{ backup_bucket }}"
+        object: "configs/{{ inventory_hostname }}.cfg"
+        src: "{{ local_dir }}/{{ inventory_hostname }}.cfg"
+        mode: put
+        metadata:
+          backup-date: "{{ stamp }}"

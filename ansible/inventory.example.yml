@@ -1,0 +1,25 @@
+# Copy to inventory.yml and set real lab IPs. Credentials come from ansible-vault or env vars.
+all:
+  vars:
+    ansible_user: "{{ lookup('env', 'LAB_USER') }}"
+    ansible_password: "{{ lookup('env', 'LAB_PASS') }}"
+    backup_bucket: nw-aws-hybrid-lab-backups-CHANGEME
+    onprem_asn: 65010
+  children:
+    vpn_edge:
+      hosts:
+        edge-csr1:
+          ansible_host: 172.16.0.1
+          ansible_network_os: cisco.ios.ios
+          ansible_connection: ansible.netcommon.network_cli
+          wan_interface: GigabitEthernet1
+          lan_prefixes: ["172.16.0.0/16"]
+          huawei_peer_ip: 172.16.1.2
+    huawei_core:
+      hosts:
+        core-ce1:
+          ansible_host: 172.16.1.2
+          ansible_network_os: community.network.ce
+          ansible_connection: ansible.netcommon.network_cli
+          loopback_ip: 172.16.255.1
+          edge_peer_ip: 172.16.1.1

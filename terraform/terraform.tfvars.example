@@ -1,0 +1,5 @@
+region             = "ap-southeast-1"
+onprem_public_ip   = "203.0.113.10"   # your lab's public IP (documentation range shown)
+onprem_bgp_asn     = 65010
+onprem_cidrs       = ["172.16.0.0/16"]
+backup_bucket_name = "nw-aws-hybrid-lab-backups-CHANGEME"
