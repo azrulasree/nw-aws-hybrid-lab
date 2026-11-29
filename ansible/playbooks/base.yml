@@ -1,0 +1,33 @@
+---
+# Base config on every device: hostname, NTP, logging, SNMPv3 restricted to the Zabbix host.
+- name: Base config on Cisco IOS-XE
+  hosts: ios_xe
+  gather_facts: false
+  tags: [base]
+  tasks:
+    - name: Render and push base config
+      cisco.ios.ios_config:
+        src: ../templates/ios_xe/base.j2
+        save_when: modified
+      register: ios_base
+
+    - name: Show what changed
+      ansible.builtin.debug:
+        var: ios_base.updates
+      when: ios_base.updates is defined
+
+- name: Base config on Huawei VRP
+  hosts: vrp
+  gather_facts: false
+  tags: [base]
+  tasks:
+    - name: Render and push base config
+      community.network.ce_config:
+        src: ../templates/vrp/base.j2
+        save: true
+      register: vrp_base
+
+    - name: Show what changed
+      ansible.builtin.debug:
+        var: vrp_base.updates
+      when: vrp_base.updates is defined

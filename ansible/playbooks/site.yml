@@ -1,0 +1,7 @@
+---
+# Build everything from scratch (no gating). For changes to a running lab use change.yml.
+- name: Base config
+  ansible.builtin.import_playbook: base.yml
+
+- name: VPN and BGP
+  ansible.builtin.import_playbook: vpn_bgp.yml

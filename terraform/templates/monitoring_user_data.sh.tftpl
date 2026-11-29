@@ -1,0 +1,95 @@
+#!/bin/bash
+# Bootstraps the monitoring host. Rendered by Terraform (monitoring.tf).
+# Log: /var/log/nw-lab-bootstrap.log
+set -euo pipefail
+exec > >(tee -a /var/log/nw-lab-bootstrap.log) 2>&1
+
+REGION="${region}"
+BUCKET="${bucket}"
+BUNDLE_KEY="${bundle_key}"
+SSM_PREFIX="${ssm_prefix}"
+APP_DIR=/opt/nw-lab
+COMPOSE_VERSION=v2.29.7
+BUILDX_VERSION=v0.17.1
+
+timedatectl set-timezone "${timezone}"
+
+# --- Docker + compose + buildx ---
+dnf install -y docker unzip
+systemctl enable --now docker
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/$COMPOSE_VERSION/docker-compose-linux-x86_64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+curl -fsSL "https://github.com/docker/buildx/releases/download/$BUILDX_VERSION/buildx-$BUILDX_VERSION.linux-amd64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-buildx
+chmod +x /usr/local/lib/docker/cli-plugins/*
+
+# --- Monitoring bundle from S3 ---
+mkdir -p "$APP_DIR"
+aws s3 cp "s3://$BUCKET/$BUNDLE_KEY" "$APP_DIR/monitoring.zip" --region "$REGION"
+rm -rf "$APP_DIR/monitoring"
+unzip -q -o "$APP_DIR/monitoring.zip" -d "$APP_DIR/monitoring"
+cd "$APP_DIR/monitoring"
+
+# Device list comes from Terraform (var.onprem_devices)
+cat > devices.json <<'JSON'
+${devices_json}
+JSON
+
+# --- Secrets from SSM Parameter Store (never in git, never in Terraform state) ---
+get() {
+  aws ssm get-parameter --region "$REGION" --with-decryption \
+    --name "$SSM_PREFIX/$1" --query Parameter.Value --output text
+}
+opt() { get "$1" 2>/dev/null || echo ""; }
+
+umask 077
+cat > .env <<ENV
+TZ=${timezone}
+AWS_REGION=$REGION
+BACKUP_BUCKET=$BUCKET
+DB_PASSWORD=$(get db_password)
+ZABBIX_ADMIN_PASSWORD=$(get zabbix_admin_password)
+GRAFANA_ADMIN_PASSWORD=$(get grafana_admin_password)
+DEVICE_USERNAME=$(get device_username)
+DEVICE_PASSWORD=$(get device_password)
+SNMPV3_USER=$(opt snmpv3_user)
+SNMPV3_AUTH_PASS=$(get snmpv3_auth_pass)
+SNMPV3_PRIV_PASS=$(get snmpv3_priv_pass)
+TELEGRAM_BOT_TOKEN=$(opt telegram_bot_token)
+TELEGRAM_CHAT_ID=$(opt telegram_chat_id)
+ENV
+umask 022
+
+docker compose up -d --build
+
+# --- Nightly config backup to S3 (02:00 local time) ---
+cat > /etc/systemd/system/nw-lab-backup.service <<UNIT
+[Unit]
+Description=Back up network device configs to S3
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=$APP_DIR/monitoring
+ExecStart=/usr/bin/docker compose --profile backup run --rm config-backup
+UNIT
+
+cat > /etc/systemd/system/nw-lab-backup.timer <<UNIT
+[Unit]
+Description=Nightly network config backup
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now nw-lab-backup.timer
+
+echo "nw-lab bootstrap finished at $(date -Is)"

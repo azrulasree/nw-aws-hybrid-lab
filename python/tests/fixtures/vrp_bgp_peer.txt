@@ -1,0 +1,7 @@
+
+ BGP local router ID : 172.16.255.1
+ Local AS number : 65010
+ Total number of peers : 1                 Peers in established state : 1
+
+  Peer            V          AS  MsgRcvd  MsgSent  OutQ  Up/Down       State  PrefRcv
+  172.16.1.1      4       65010      230      228     0 03:10:05 Established        4

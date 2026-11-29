@@ -1,0 +1,29 @@
+{# Base config for Huawei VRP: identity, time, logging, SNMPv3 for Zabbix.
+   vrp_major 8 = CloudEngine (VRP V8), 5 = AR/NE (VRP V5). Syntax differs in a few places.
+   GUESS: SNMPv3 "cipher" syntax varies by release; check against your image. #}
+sysname {{ inventory_hostname }}
+#
+clock timezone {{ lab_timezone.name }} add {{ '%02d' | format(lab_timezone.offset_hours) }}:00:00
+#
+{% for server in ntp_servers %}
+{% if vrp_major | int >= 8 %}
+ntp unicast-server {{ server }}
+{% else %}
+ntp-service unicast-server {{ server }}
+{% endif %}
+{% endfor %}
+#
+info-center loghost {{ syslog_server }}
+#
+acl number 2001
+ description NMS
+ rule 5 permit source {{ zabbix_server_ip }} 0
+#
+snmp-agent
+snmp-agent sys-info version v3
+snmp-agent mib-view included ALL iso
+snmp-agent group v3 {{ snmpv3_group }} privacy read-view ALL acl 2001
+snmp-agent usm-user v3 {{ snmpv3_user }} group {{ snmpv3_group }}
+snmp-agent usm-user v3 {{ snmpv3_user }} authentication-mode sha cipher {{ snmpv3_auth_pass }}
+snmp-agent usm-user v3 {{ snmpv3_user }} privacy-mode aes128 cipher {{ snmpv3_priv_pass }}
+#

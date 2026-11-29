@@ -6,15 +6,23 @@
 !*.tfvars.example
 .terraform.lock.hcl
 crash.log
+terraform/.build/
+backend.tf
 
 # Secrets / generated
 ansible/aws_vpn.json
 ansible/inventory.yml
+ansible/group_vars/all/vault.yml
+monitoring/.env
+monitoring/devices.json
 *.pem
 .env
 
+# Outputs
+backups/
+reports/
+
 # Python
 __pycache__/
+.pytest_cache/
 .venv/
-report*.html
-backups/

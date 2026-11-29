@@ -1,0 +1,135 @@
+{
+  "taken_at": "2026-11-29T10:08:00+08:00",
+  "devices": {
+    "edge-csr1": {
+      "platform": "ios_xe",
+      "reachable": true,
+      "error": null,
+      "bgp": {
+        "169.254.10.1": {
+          "asn": 64512,
+          "up": true,
+          "state": "Established",
+          "prefixes": 3,
+          "uptime": "03:20:11"
+        },
+        "169.254.10.5": {
+          "asn": 64512,
+          "up": false,
+          "state": "Idle",
+          "prefixes": null,
+          "uptime": "00:00:42"
+        },
+        "172.16.1.2": {
+          "asn": 65010,
+          "up": true,
+          "state": "Established",
+          "prefixes": 2,
+          "uptime": "03:17:28"
+        }
+      },
+      "interfaces": {
+        "GigabitEthernet1": {
+          "ip": "192.168.10.2",
+          "status": "up",
+          "protocol": "up",
+          "admin_down": false,
+          "up": true
+        },
+        "GigabitEthernet2": {
+          "ip": "172.16.1.1",
+          "status": "up",
+          "protocol": "up",
+          "admin_down": false,
+          "up": true
+        },
+        "GigabitEthernet3": {
+          "ip": null,
+          "status": "administratively down",
+          "protocol": "down",
+          "admin_down": true,
+          "up": false
+        },
+        "Loopback0": {
+          "ip": "172.16.255.254",
+          "status": "up",
+          "protocol": "up",
+          "admin_down": false,
+          "up": true
+        },
+        "Tunnel1": {
+          "ip": "169.254.10.2",
+          "status": "up",
+          "protocol": "up",
+          "admin_down": false,
+          "up": true
+        },
+        "Tunnel2": {
+          "ip": "169.254.10.6",
+          "status": "up",
+          "protocol": "down",
+          "admin_down": false,
+          "up": false
+        }
+      },
+      "ipsec": {
+        "198.51.100.10": "READY",
+        "198.51.100.20": "IN-NEG"
+      },
+      "route_total": 4
+    },
+    "core-ce1": {
+      "platform": "vrp",
+      "reachable": true,
+      "error": null,
+      "bgp": {
+        "172.16.1.1": {
+          "asn": 65010,
+          "up": true,
+          "state": "Established",
+          "prefixes": 4,
+          "uptime": "03:10:05"
+        }
+      },
+      "interfaces": {
+        "GE1/0/0": {
+          "ip": "172.16.1.2/30",
+          "status": "up",
+          "protocol": "up",
+          "admin_down": false,
+          "up": true
+        },
+        "GE1/0/1": {
+          "ip": "172.16.20.1/24",
+          "status": "up",
+          "protocol": "up",
+          "admin_down": false,
+          "up": true
+        },
+        "LoopBack0": {
+          "ip": "172.16.255.1/32",
+          "status": "up",
+          "protocol": "up(s)",
+          "admin_down": false,
+          "up": true
+        },
+        "MEth0/0/0": {
+          "ip": null,
+          "status": "*down",
+          "protocol": "down",
+          "admin_down": true,
+          "up": false
+        },
+        "NULL0": {
+          "ip": null,
+          "status": "up",
+          "protocol": "up(s)",
+          "admin_down": false,
+          "up": true
+        }
+      },
+      "ipsec": null,
+      "route_total": 11
+    }
+  }
+}

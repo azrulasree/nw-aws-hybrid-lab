@@ -1,5 +1,16 @@
-region             = "ap-southeast-1"
-onprem_public_ip   = "203.0.113.10"   # your lab's public IP (documentation range shown)
-onprem_bgp_asn     = 65010
-onprem_cidrs       = ["172.16.0.0/16"]
+# Copy to terraform.tfvars. Every value below is a placeholder.
+region           = "ap-southeast-1"
+onprem_public_ip = "203.0.113.10" # your lab's public IP (RFC 5737 documentation range shown)
+onprem_bgp_asn   = 65010
+onprem_cidrs     = ["172.16.0.0/16"]
+
+onprem_devices = {
+  edge-csr1 = { ip = "172.16.1.1", platform = "ios_xe" }
+  core-ce1  = { ip = "172.16.1.2", platform = "vrp" }
+}
+
 backup_bucket_name = "nw-aws-hybrid-lab-backups-CHANGEME"
+
+# Turn off to save a few cents an hour
+create_test_hosts       = true
+enable_resolver_inbound = false

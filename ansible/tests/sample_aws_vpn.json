@@ -1,0 +1,23 @@
+{
+  "vpn_tunnels": {
+    "sensitive": true,
+    "type": "object",
+    "value": {
+      "aws_asn": 64512,
+      "tunnel1": {
+        "outside_ip": "198.51.100.10",
+        "psk": "EXAMPLE_psk_not_real_1",
+        "inside_cidr": "169.254.10.0/30",
+        "inside_cgw_ip": "169.254.10.2",
+        "inside_aws_ip": "169.254.10.1"
+      },
+      "tunnel2": {
+        "outside_ip": "198.51.100.20",
+        "psk": "EXAMPLE_psk_not_real_2",
+        "inside_cidr": "169.254.10.4/30",
+        "inside_cgw_ip": "169.254.10.6",
+        "inside_aws_ip": "169.254.10.5"
+      }
+    }
+  }
+}

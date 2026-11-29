@@ -1,38 +1,58 @@
 ---
-# Pulls running configs from all devices and uploads them to the versioned S3 bucket.
-# Schedule with cron, e.g. 0 2 * * * ansible-playbook playbooks/backup_to_s3.yml
-- name: Back up device configs to S3
-  hosts: all
+# On-demand config backup: pulls running configs and uploads them to the versioned S3 bucket.
+# change.yml runs this before every change, so there is always a known-good copy to roll back to.
+# (The nightly scheduled backup runs on the monitoring EC2 host instead, see monitoring/backup/.)
+#
+#   ansible-playbook playbooks/backup_to_s3.yml                      # backup + upload
+#   ansible-playbook playbooks/backup_to_s3.yml -e upload_to_s3=false # local copy only
+- name: Back up device configs
+  hosts: ios_xe:vrp
   gather_facts: false
+  tags: [backup]
   vars:
-    stamp: "{{ lookup('pipe', 'date +%Y%m%d') }}"
-    local_dir: "{{ playbook_dir }}/../backups"
+    stamp: "{{ lookup('ansible.builtin.pipe', 'date +%Y%m%dT%H%M%S') }}"
+    show_config:
+      cisco.ios.ios: show running-config
+      community.network.ce: display current-configuration
   tasks:
     - name: Collect running config (IOS-XE)
       cisco.ios.ios_command:
-        commands: show running-config
+        commands: "{{ show_config[ansible_network_os] }}"
       register: cfg_ios
       when: ansible_network_os == 'cisco.ios.ios'
 
     - name: Collect current config (Huawei VRP)
       community.network.ce_command:
-        commands: display current-configuration
-      register: cfg_ce
+        commands: "{{ show_config[ansible_network_os] }}"
+      register: cfg_vrp
       when: ansible_network_os == 'community.network.ce'
+
+    - name: Make local backup folder
+      delegate_to: localhost
+      run_once: true
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        mode: "0700"
 
     - name: Write config locally
       delegate_to: localhost
       ansible.builtin.copy:
-        content: "{{ (cfg_ios.stdout | default(cfg_ce.stdout))[0] }}"
-        dest: "{{ local_dir }}/{{ inventory_hostname }}.cfg"
+        content: "{{ (cfg_ios.stdout | default(cfg_vrp.stdout))[0] }}\n"
+        dest: "{{ backup_dir }}/{{ inventory_hostname }}_{{ change_id }}_{{ stamp }}.cfg"
         mode: "0600"
+      register: local_copy
 
-    - name: Upload to S3 (bucket versioning keeps history)
+    - name: Upload to S3 (versioning keeps every previous copy)
       delegate_to: localhost
       amazon.aws.s3_object:
         bucket: "{{ backup_bucket }}"
         object: "configs/{{ inventory_hostname }}.cfg"
-        src: "{{ local_dir }}/{{ inventory_hostname }}.cfg"
+        src: "{{ local_copy.dest }}"
         mode: put
+        encrypt: true
         metadata:
-          backup-date: "{{ stamp }}"
+          change-id: "{{ change_id }}"
+          taken-at: "{{ stamp }}"
+          source: ansible
+      when: upload_to_s3 | bool

@@ -1,0 +1,25 @@
+apiVersion: 1
+datasources:
+  # Device side: BGP peers, interfaces, CPU/memory, ICMP from Zabbix
+  - name: Zabbix
+    uid: zabbix
+    type: alexanderzobnin-zabbix-datasource
+    access: proxy
+    url: http://zabbix-web:8080/api_jsonrpc.php
+    isDefault: true
+    jsonData:
+      authType: userLogin
+      username: Admin
+      trends: true
+      trendsFrom: 7d
+      cacheTTL: 1m
+    secureJsonData:
+      password: $ZABBIX_ADMIN_PASSWORD
+
+  # AWS side: VPN TunnelState / TunnelDataIn / TunnelDataOut. Auth = the EC2 instance role.
+  - name: CloudWatch
+    uid: cloudwatch
+    type: cloudwatch
+    jsonData:
+      authType: default
+      defaultRegion: $AWS_REGION
