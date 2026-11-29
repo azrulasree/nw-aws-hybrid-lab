@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pre/post change comparison</title>
+<style>
+ body{font:14px/1.45 system-ui,sans-serif;margin:2rem auto;max-width:1100px;padding:0 1rem;color:#1f2328}
+ h1{margin-bottom:.2rem} .muted{color:#656d76}
+ .badge{display:inline-block;padding:.1rem .55rem;border-radius:1rem;font-weight:600;font-size:12px}
+ .CRITICAL{background:#ffebe9;color:#cf222e}.WARNING{background:#fff8c5;color:#9a6700}
+ .INFO{background:#ddf4ff;color:#0969da}.OK{background:#dafbe1;color:#1a7f37}
+ table{border-collapse:collapse;width:100%;margin:.5rem 0 1.5rem}
+ th,td{border:1px solid #d0d7de;padding:4px 8px;text-align:left;vertical-align:top}
+ th{background:#f6f8fa} td.up{color:#1a7f37} td.down{color:#cf222e;font-weight:600}
+</style></head><body>
+<h1>Pre/post change comparison</h1>
+<p class="muted">2026-11-29T10:00:00+08:00 → 2026-11-29T10:08:00+08:00</p>
+<h2>Result: <span class="badge CRITICAL">CRITICAL</span></h2>
+
+<table><tr><th>Severity</th><th>Device</th><th>Check</th><th>Finding</th></tr>
+<tr><td><span class="badge CRITICAL">CRITICAL</span></td>
+<td>edge-csr1</td><td>bgp</td><td>peer 169.254.10.5 went Established -&gt; Idle</td></tr><tr><td><span class="badge CRITICAL">CRITICAL</span></td>
+<td>edge-csr1</td><td>interface</td><td>Tunnel2 went down (up/down)</td></tr><tr><td><span class="badge CRITICAL">CRITICAL</span></td>
+<td>edge-csr1</td><td>ipsec</td><td>IKEv2 SA to 198.51.100.20 lost (IN-NEG)</td></tr>
+</table>
+
+
+
+<h2>edge-csr1 <span class="muted">(ios_xe)</span></h2>
+
+<table><tr><th>BGP peer</th><th>AS</th><th>State</th><th>Prefixes</th><th>Up/Down</th>
+<th>Before</th></tr>
+
+<tr><td>169.254.10.1</td><td>64512</td><td class="up">Established</td>
+<td>3</td><td>03:20:11</td>
+
+<td>Established / 3</td></tr>
+
+<tr><td>169.254.10.5</td><td>64512</td><td class="down">Idle</td>
+<td>-</td><td>00:00:42</td>
+
+<td>Established / 3</td></tr>
+
+<tr><td>172.16.1.2</td><td>65010</td><td class="up">Established</td>
+<td>2</td><td>03:17:28</td>
+
+<td>Established / 2</td></tr>
+</table>
+<table><tr><th>IKEv2 peer</th><th>Status</th></tr>
+<tr><td>198.51.100.10</td><td class="up">READY</td></tr><tr><td>198.51.100.20</td><td class="down">IN-NEG</td></tr>
+</table>
+<table><tr><th>Interface</th><th>IP</th><th>Status</th><th>Protocol</th></tr>
+<tr><td>GigabitEthernet1</td><td>192.168.10.2</td>
+<td class="up">up</td><td>up</td></tr><tr><td>GigabitEthernet2</td><td>172.16.1.1</td>
+<td class="up">up</td><td>up</td></tr><tr><td>GigabitEthernet3</td><td>-</td>
+<td class="">administratively down</td><td>down</td></tr><tr><td>Loopback0</td><td>172.16.255.254</td>
+<td class="up">up</td><td>up</td></tr><tr><td>Tunnel1</td><td>169.254.10.2</td>
+<td class="up">up</td><td>up</td></tr><tr><td>Tunnel2</td><td>169.254.10.6</td>
+<td class="down">up</td><td>down</td></tr>
+</table>
+<p class="muted">Routes in table: 4</p>
+
+<h2>core-ce1 <span class="muted">(vrp)</span></h2>
+
+<table><tr><th>BGP peer</th><th>AS</th><th>State</th><th>Prefixes</th><th>Up/Down</th>
+<th>Before</th></tr>
+
+<tr><td>172.16.1.1</td><td>65010</td><td class="up">Established</td>
+<td>4</td><td>03:10:05</td>
+
+<td>Established / 4</td></tr>
+</table>
+
+<table><tr><th>Interface</th><th>IP</th><th>Status</th><th>Protocol</th></tr>
+<tr><td>GE1/0/0</td><td>172.16.1.2/30</td>
+<td class="up">up</td><td>up</td></tr><tr><td>GE1/0/1</td><td>172.16.20.1/24</td>
+<td class="up">up</td><td>up</td></tr><tr><td>LoopBack0</td><td>172.16.255.1/32</td>
+<td class="up">up</td><td>up(s)</td></tr><tr><td>MEth0/0/0</td><td>-</td>
+<td class="">*down</td><td>down</td></tr><tr><td>NULL0</td><td>-</td>
+<td class="up">up</td><td>up(s)</td></tr>
+</table>
+<p class="muted">Routes in table: 11</p>
+
+</body></html>

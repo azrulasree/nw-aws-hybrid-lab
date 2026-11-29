@@ -1,0 +1,77 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      # AWS provider is mocked in tests/*.tftest.hcl: no credentials needed
+      - run: terraform test
+
+  ansible:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ansible-core ansible-lint jinja2 pyyaml yamllint
+      - run: ansible-galaxy collection install -r ansible/requirements.yml
+      - name: Templates render with no undefined variables and match docs/rendered-configs
+        run: python ansible/tests/render_templates.py --check
+      - name: Playbook syntax
+        working-directory: ansible
+        run: |
+          cp inventory.example.yml inventory.yml
+          for p in playbooks/*.yml; do ansible-playbook --syntax-check "$p"; done
+      - name: ansible-lint
+        working-directory: ansible
+        run: ansible-lint
+      - run: yamllint -s .
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r python/requirements-dev.txt boto3
+      - run: python -m pytest -q
+        working-directory: python
+      - run: python -m pytest -q monitoring/backup
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose config is valid
+        working-directory: monitoring
+        run: cp .env.example .env && cp devices.example.json devices.json && docker compose config -q
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

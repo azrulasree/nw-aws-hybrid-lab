@@ -1,0 +1,22 @@
+*down: administratively down
+^down: standby
+(l): loopback
+(s): spoofing
+(E): E-Trunk down
+(b): BFD down
+(e): ETHOAM down
+(d): Dampening Suppressed
+(p): port alarm down
+(dl): DLDP down
+(c): CFM down
+The number of interface that is UP in Physical is 4
+The number of interface that is DOWN in Physical is 1
+The number of interface that is UP in Protocol is 4
+The number of interface that is DOWN in Protocol is 1
+
+Interface                         IP Address/Mask      Physical   Protocol VPN
+GE1/0/0                           172.16.1.2/30        up         up       --
+GE1/0/1                           172.16.20.1/24       up         up       --
+LoopBack0                         172.16.255.1/32      up         up(s)    --
+MEth0/0/0                         unassigned           *down      down     --
+NULL0                             unassigned           up         up(s)    --

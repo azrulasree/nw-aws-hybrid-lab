@@ -1,0 +1,34 @@
+{# Base config for Cisco IOS-XE: identity, time, logging, SNMPv3 for Zabbix #}
+hostname {{ inventory_hostname }}
+!
+service timestamps debug datetime msec localtime show-timezone
+service timestamps log datetime msec localtime show-timezone
+clock timezone {{ lab_timezone.name }} {{ lab_timezone.offset_hours }} 0
+{% for server in ntp_servers %}
+ntp server {{ server }}
+{% endfor %}
+!
+logging buffered 64000 informational
+logging trap informational
+logging host {{ syslog_server }}
+!
+interface Loopback0
+ description ROUTER-ID / MGMT
+ ip address {{ loopback_ip }} 255.255.255.255
+!
+interface {{ lan_interface }}
+ description TO-CORE
+ ip address {{ lan_ip | cidr_address }} {{ lan_ip | cidr_netmask }}
+ no shutdown
+!
+ip access-list standard ACL-NMS
+ permit host {{ zabbix_server_ip }}
+!
+snmp-server view ALL iso included
+snmp-server group {{ snmpv3_group }} v3 priv read ALL access ACL-NMS
+{# Note: IOS never shows snmp-server user in running-config, so Ansible reports this line as changed on every run. #}
+snmp-server user {{ snmpv3_user }} {{ snmpv3_group }} v3 auth sha {{ snmpv3_auth_pass }} priv aes 128 {{ snmpv3_priv_pass }}
+snmp-server ifindex persist
+!
+line vty 0 4
+ transport input ssh

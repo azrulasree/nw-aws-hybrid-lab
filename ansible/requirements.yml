@@ -1,0 +1,14 @@
+---
+collections:
+  - name: ansible.netcommon
+    version: ">=6.0.0"
+  - name: ansible.utils
+    version: ">=4.0.0"
+  - name: cisco.ios
+    version: ">=8.0.0"
+  # Huawei CloudEngine (VRP V8) modules. The collection is deprecated upstream but still
+  # the only maintained-ish Ansible path for VRP; pinned below 6 on purpose.
+  - name: community.network
+    version: ">=5.0.0,<6.0.0"
+  - name: amazon.aws
+    version: ">=8.0.0"

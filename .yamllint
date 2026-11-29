@@ -1,0 +1,12 @@
+extends: default
+ignore: |
+  .terraform/
+  docs/examples/
+rules:
+  line-length: { max: 180 }
+  document-start: disable
+  truthy: { allowed-values: ["true", "false", "yes", "no", "YES", "NO"], check-keys: false }
+  comments: { min-spaces-from-content: 1 }
+  braces: { max-spaces-inside: 1 }
+  brackets: { max-spaces-inside: 1 }
+  indentation: { spaces: consistent, indent-sequences: whatever }

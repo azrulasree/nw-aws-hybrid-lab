@@ -1,0 +1,4 @@
+[
+  {"name": "edge-csr1", "ip": "172.16.1.1", "platform": "ios_xe", "fqdn": "edge-csr1.lab.internal"},
+  {"name": "core-ce1", "ip": "172.16.1.2", "platform": "vrp", "fqdn": "core-ce1.lab.internal"}
+]

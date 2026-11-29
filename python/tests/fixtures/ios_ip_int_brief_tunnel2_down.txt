@@ -1,0 +1,7 @@
+Interface              IP-Address      OK? Method Status                Protocol
+GigabitEthernet1       192.168.10.2    YES DHCP   up                    up
+GigabitEthernet2       172.16.1.1      YES manual up                    up
+GigabitEthernet3       unassigned      YES unset  administratively down down
+Loopback0              172.16.255.254  YES manual up                    up
+Tunnel1                169.254.10.2    YES manual up                    up
+Tunnel2                169.254.10.6    YES manual up                    down

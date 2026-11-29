@@ -1,0 +1,57 @@
+# Grafana alert rule for the AWS side of the VPN (Zabbix alerts on the device side).
+# The Telegram contact point and notification policy are created through the Grafana API
+# by bootstrap/bootstrap.py, not here: Grafana file provisioning turns a numeric chat ID
+# from an env var into a number and then refuses to start ("cannot unmarshal number").
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: aws-vpn
+    folder: Hybrid Lab
+    interval: 1m
+    rules:
+      - uid: aws-vpn-tunnel-down
+        title: AWS VPN tunnel down
+        condition: C
+        for: 3m
+        noDataState: Alerting # no TunnelState data at all usually means the VPN is gone
+        execErrState: Error
+        labels:
+          severity: high
+          source: cloudwatch
+        annotations:
+          summary: "AWS reports VPN tunnel {{ $labels.TunnelIpAddress }} DOWN"
+          description: "CloudWatch AWS/VPN TunnelState has been 0 for 3 minutes. Check IKE on the edge: show crypto ikev2 sa"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: cloudwatch
+            model:
+              refId: A
+              queryMode: Metrics
+              metricQueryType: 0
+              metricEditorMode: 0
+              namespace: AWS/VPN
+              metricName: TunnelState
+              dimensions:
+                TunnelIpAddress: ["*"]
+              matchExact: false
+              statistic: Maximum
+              period: "60"
+              region: default
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings: { mode: dropNN }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: lt, params: [1] }

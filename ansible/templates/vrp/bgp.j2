@@ -1,0 +1,31 @@
+{# Huawei VRP core: iBGP to the IOS-XE edge, which holds the VPN to AWS.
+   The edge sets next-hop-self, so the core learns the AWS VPC prefixes with the edge as next hop. #}
+interface LoopBack0
+ description ROUTER-ID / MGMT
+ ip address {{ loopback_ip }} 255.255.255.255
+#
+interface {{ uplink_interface }}
+{% if vrp_major | int >= 8 %}
+ undo portswitch
+{% endif %}
+ description TO-EDGE
+ ip address {{ uplink_ip | cidr_address }} {{ uplink_ip | cidr_netmask }}
+ undo shutdown
+#
+bgp {{ onprem_asn }}
+ router-id {{ loopback_ip }}
+{% for peer in ibgp_peers %}
+ peer {{ peer.ip }} as-number {{ onprem_asn }}
+ peer {{ peer.ip }} description IBGP-{{ peer.name | upper }}
+ peer {{ peer.ip }} timer keepalive 10 hold 30
+{% endfor %}
+ #
+ ipv4-family unicast
+  network {{ loopback_ip }} 255.255.255.255
+{% for p in lan_prefixes | default([]) %}
+  network {{ p | cidr_network }} {{ p | cidr_netmask }}
+{% endfor %}
+{% for peer in ibgp_peers %}
+  peer {{ peer.ip }} enable
+{% endfor %}
+#

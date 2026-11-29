@@ -1,0 +1,74 @@
+---
+# A full, gated network change:
+#   1. pre-check   python/netcheck snapshots BGP, interfaces, IPsec SAs and route counts
+#   2. backup      running configs to local disk + versioned S3
+#   3. push        base and/or VPN/BGP config from the Jinja2 templates
+#   4. post-check  snapshots again, diffs against step 1, fails the run on any regression
+#
+#   ansible-playbook playbooks/change.yml -e change_id=CHG-0042 -e change_scope=vpn_bgp
+#   ansible-playbook playbooks/change.yml -e change_id=CHG-0042 --check --diff   # dry run
+#
+# change_scope: all | base | vpn_bgp
+- name: Pre-change checks
+  hosts: localhost
+  gather_facts: false
+  tags: [precheck]
+  vars:
+    netcheck_env:
+      NETCHECK_USERNAME: "{{ hostvars[groups['all'][0]].ansible_user }}"
+      NETCHECK_PASSWORD: "{{ hostvars[groups['all'][0]].ansible_password }}"
+  tasks:
+    - name: Snapshot network state before the change
+      ansible.builtin.command:
+        cmd: >-
+          python3 -m netcheck pre
+          --inventory {{ ansible_inventory_sources[0] }}
+          --out-dir {{ reports_dir }}/{{ change_id }}
+        chdir: "{{ playbook_dir }}/../../python"
+      environment: "{{ netcheck_env }}"
+      changed_when: false
+
+- name: Backup before the change
+  ansible.builtin.import_playbook: backup_to_s3.yml
+
+- name: Push base config
+  ansible.builtin.import_playbook: base.yml
+  when: change_scope | default('all') in ['all', 'base']
+
+- name: Push VPN and BGP config
+  ansible.builtin.import_playbook: vpn_bgp.yml
+  when: change_scope | default('all') in ['all', 'vpn_bgp']
+
+- name: Post-change checks
+  hosts: localhost
+  gather_facts: false
+  tags: [postcheck]
+  vars:
+    netcheck_env:
+      NETCHECK_USERNAME: "{{ hostvars[groups['all'][0]].ansible_user }}"
+      NETCHECK_PASSWORD: "{{ hostvars[groups['all'][0]].ansible_password }}"
+  tasks:
+    - name: Snapshot again and compare with the pre-check
+      ansible.builtin.command:
+        cmd: >-
+          python3 -m netcheck post
+          --inventory {{ ansible_inventory_sources[0] }}
+          --out-dir {{ reports_dir }}/{{ change_id }}
+        chdir: "{{ playbook_dir }}/../../python"
+      environment: "{{ netcheck_env }}"
+      register: postcheck
+      changed_when: false
+      failed_when: false
+      when: not ansible_check_mode
+
+    - name: Print the comparison
+      ansible.builtin.debug:
+        msg: "{{ postcheck.stdout_lines }}"
+      when: postcheck.stdout_lines is defined
+
+    - name: Fail the change if anything regressed
+      ansible.builtin.fail:
+        msg: >-
+          Post-check found regressions. Report: {{ reports_dir }}/{{ change_id }}/report.html.
+          Roll back from {{ backup_dir }} (IOS-XE: configure replace) or the previous S3 version.
+      when: postcheck.rc is defined and postcheck.rc != 0

@@ -1,0 +1,8 @@
+BGP router identifier 172.16.255.254, local AS number 65010
+BGP table version is 31, main routing table version 31
+6 network entries using 1488 bytes of memory
+
+Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+169.254.10.1    4        64512    1301    1309       31    0    0 03:20:11        3
+169.254.10.5    4        64512    1290    1297        0    0    0 00:00:42 Idle
+172.16.1.2      4        65010     229     233       31    0    0 03:17:28        2

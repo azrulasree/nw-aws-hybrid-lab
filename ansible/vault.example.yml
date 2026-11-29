@@ -1,0 +1,7 @@
+---
+# cp vault.example.yml group_vars/all/vault.yml
+# ansible-vault encrypt group_vars/all/vault.yml
+vault_device_username: CHANGEME
+vault_device_password: CHANGEME
+vault_snmpv3_auth_pass: CHANGEME-min-8-chars
+vault_snmpv3_priv_pass: CHANGEME-min-8-chars

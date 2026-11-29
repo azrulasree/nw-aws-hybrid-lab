@@ -1,0 +1,48 @@
+# Cisco IPsec tunnel count (CISCO-IPSEC-FLOW-MONITOR-MIB). The edge should always have
+# 2 IKE SAs to AWS; fewer means a tunnel is down even if BGP has failed over to the other one.
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: a452ee25b48a4d2b8f47842971b4d635
+      name: Templates/Network devices
+  templates:
+    - uuid: 067dff8c0b9145239d0ae7489f6864aa
+      template: 'NW Lab Cisco IPsec by SNMP'
+      name: 'NW Lab Cisco IPsec by SNMP'
+      description: 'Active IKE / IPsec tunnel counts for the AWS VPN edge. Part of nw-aws-hybrid-lab.'
+      vendor:
+        name: nw-aws-hybrid-lab
+        version: 7.0-1
+      groups:
+        - name: Templates/Network devices
+      items:
+        - uuid: e03c3bd64bac4438a390f7186eac0090
+          name: 'IKE tunnels active'
+          type: SNMP_AGENT
+          snmp_oid: '1.3.6.1.4.1.9.9.171.1.2.1.1.0'
+          key: ipsec.ike.active
+          delay: 1m
+          tags:
+            - tag: component
+              value: vpn
+          triggers:
+            - uuid: 221572522fa943c7a9ae6d4c712b4594
+              expression: 'last(/NW Lab Cisco IPsec by SNMP/ipsec.ike.active)<{$VPN.TUNNELS.EXPECTED}'
+              name: 'Only {ITEM.LASTVALUE1} of {$VPN.TUNNELS.EXPECTED} AWS VPN tunnels are up'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: f9b530684af844f2a799b8c93468a773
+          name: 'IPsec tunnels active'
+          type: SNMP_AGENT
+          snmp_oid: '1.3.6.1.4.1.9.9.171.1.3.1.1.0'
+          key: ipsec.esp.active
+          delay: 1m
+          tags:
+            - tag: component
+              value: vpn
+      macros:
+        - macro: '{$VPN.TUNNELS.EXPECTED}'
+          value: '2'
+          description: 'AWS Site-to-Site VPN always has two tunnels'

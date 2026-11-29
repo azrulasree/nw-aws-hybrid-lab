@@ -1,0 +1,15 @@
+title = "nw-aws-hybrid-lab"
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Obvious placeholders and sample data"
+paths = [
+  '''ansible/tests/sample_aws_vpn.json''',
+  '''docs/rendered-configs/.*''',
+]
+regexes = [
+  '''CHANGEME''',
+  '''EXAMPLE_psk_not_real_\d''',
+  '''change-me-[a-z]+''',
+]

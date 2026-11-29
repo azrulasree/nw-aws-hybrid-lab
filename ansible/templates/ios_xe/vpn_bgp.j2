@@ -1,0 +1,100 @@
+{#
+  On-prem side of the AWS Site-to-Site VPN (Transit Gateway), Cisco IOS-XE.
+  Two route-based IKEv2/IPsec tunnels with eBGP over each, both active (ECMP).
+  Inputs: vpn (from `terraform output -json` -> aws_vpn.json), inventory and group_vars.
+  Crypto matches the proposal pinned in terraform/vpn.tf: AES-256 / SHA2-256 / DH 14.
+#}
+crypto ikev2 proposal AWS-IKEV2-PROP
+ encryption aes-cbc-256
+ integrity sha256
+ group 14
+!
+crypto ikev2 policy AWS-IKEV2-POL
+ proposal AWS-IKEV2-PROP
+!
+crypto ipsec transform-set AWS-TS esp-aes 256 esp-sha256-hmac
+ mode tunnel
+!
+{% for t in ['tunnel1', 'tunnel2'] %}
+{% set tun = vpn[t] %}
+{% set n = loop.index %}
+crypto ikev2 keyring AWS-KR-{{ n }}
+ peer AWS-T{{ n }}
+  address {{ tun.outside_ip }}
+  pre-shared-key {{ tun.psk }}
+!
+crypto ikev2 profile AWS-IKEV2-PROF-{{ n }}
+ match identity remote address {{ tun.outside_ip }} 255.255.255.255
+{% if behind_nat | default(false) %}
+ identity local address {{ cgw_public_ip }}
+{% endif %}
+ authentication remote pre-share
+ authentication local pre-share
+ keyring local AWS-KR-{{ n }}
+ lifetime 28800
+ dpd 10 3 periodic
+!
+crypto ipsec profile AWS-IPSEC-PROF-{{ n }}
+ set transform-set AWS-TS
+ set pfs group14
+ set security-association lifetime seconds 3600
+ set ikev2-profile AWS-IKEV2-PROF-{{ n }}
+!
+interface Tunnel{{ n }}
+ description AWS-TGW-VPN-{{ t | upper }} {{ tun.outside_ip }}
+ ip address {{ tun.inside_cgw_ip }} {{ tun.inside_cidr | cidr_netmask }}
+ ip tcp adjust-mss 1379
+ tunnel source {{ wan_interface }}
+ tunnel mode ipsec ipv4
+ tunnel destination {{ tun.outside_ip }}
+ tunnel protection ipsec profile AWS-IPSEC-PROF-{{ n }}
+!
+{% endfor %}
+{# The aggregate must exist in the RIB for the BGP network statement to advertise it #}
+{% for p in onprem_prefixes %}
+ip route {{ p | cidr_network }} {{ p | cidr_netmask }} Null0 254 name ONPREM-AGGREGATE
+{% endfor %}
+!
+{% for p in onprem_prefixes %}
+ip prefix-list PL-ONPREM-TO-AWS seq {{ loop.index * 10 }} permit {{ p }}
+{% endfor %}
+{% for p in aws_vpc_prefixes %}
+ip prefix-list PL-AWS-TO-ONPREM seq {{ loop.index * 10 }} permit {{ p }}
+{% endfor %}
+!
+route-map RM-TO-AWS permit 10
+ match ip address prefix-list PL-ONPREM-TO-AWS
+!
+route-map RM-FROM-AWS permit 10
+ match ip address prefix-list PL-AWS-TO-ONPREM
+!
+router bgp {{ onprem_asn }}
+ bgp router-id {{ loopback_ip }}
+ bgp log-neighbor-changes
+{% for t in ['tunnel1', 'tunnel2'] %}
+ neighbor {{ vpn[t].inside_aws_ip }} remote-as {{ vpn.aws_asn }}
+ neighbor {{ vpn[t].inside_aws_ip }} description AWS-TGW-{{ t | upper }}
+ neighbor {{ vpn[t].inside_aws_ip }} timers 10 30
+{% endfor %}
+{% for peer in ibgp_peers %}
+ neighbor {{ peer.ip }} remote-as {{ onprem_asn }}
+ neighbor {{ peer.ip }} description IBGP-{{ peer.name | upper }}
+{% endfor %}
+ !
+ address-family ipv4
+{% for p in onprem_prefixes %}
+  network {{ p | cidr_network }} mask {{ p | cidr_netmask }}
+{% endfor %}
+{% for t in ['tunnel1', 'tunnel2'] %}
+  neighbor {{ vpn[t].inside_aws_ip }} activate
+  neighbor {{ vpn[t].inside_aws_ip }} soft-reconfiguration inbound
+  neighbor {{ vpn[t].inside_aws_ip }} route-map RM-FROM-AWS in
+  neighbor {{ vpn[t].inside_aws_ip }} route-map RM-TO-AWS out
+  neighbor {{ vpn[t].inside_aws_ip }} maximum-prefix 100 80
+{% endfor %}
+{% for peer in ibgp_peers %}
+  neighbor {{ peer.ip }} activate
+  neighbor {{ peer.ip }} next-hop-self
+{% endfor %}
+  maximum-paths 2
+ exit-address-family

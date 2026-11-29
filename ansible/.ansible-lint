@@ -1,0 +1,9 @@
+profile: production
+exclude_paths:
+  - tests/
+  - .ansible/
+skip_list:
+  # Device configs are rendered from templates and pushed as text; this is the intended pattern
+  - no-changed-when
+warn_list:
+  - var-naming[no-role-prefix]

@@ -1,0 +1,36 @@
+---
+# Shared lab settings. Placeholders only; secrets come from vault.yml (vault_* variables).
+
+ansible_user: "{{ vault_device_username }}"
+ansible_password: "{{ vault_device_password }}"
+
+onprem_asn: 65010
+onprem_prefixes: [172.16.0.0/16] # what the edge advertises to AWS (one aggregate)
+
+# Must match terraform var.vpcs. The edge only accepts these from AWS.
+aws_vpc_prefixes:
+  - 10.100.0.0/16 # shared
+  - 10.110.0.0/16 # app-prod
+  - 10.120.0.0/16 # app-dev
+
+lab_timezone: { name: MYT, offset_hours: 8 }
+ntp_servers: [172.16.0.10]
+syslog_server: 172.16.0.10
+
+# Fixed IP of the monitoring EC2 host (terraform output monitoring.private_ip).
+# SNMP and SSH on the devices only accept this source.
+zabbix_server_ip: 10.100.100.10
+
+snmpv3_user: zabbix
+snmpv3_group: NMS-RO
+snmpv3_auth_pass: "{{ vault_snmpv3_auth_pass }}"
+snmpv3_priv_pass: "{{ vault_snmpv3_priv_pass }}"
+
+# Config backups
+backup_bucket: nw-aws-hybrid-lab-backups-CHANGEME
+backup_dir: "{{ playbook_dir }}/../../backups"
+upload_to_s3: true
+
+# Pre/post-change checks (python/netcheck)
+reports_dir: "{{ playbook_dir }}/../../reports"
+change_id: adhoc

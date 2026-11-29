@@ -1,0 +1,14 @@
+ IPv4 Crypto IKEv2  SA
+
+Tunnel-id Local                 Remote                fvrf/ivrf            Status
+1         192.168.10.2/4500     198.51.100.10/4500    none/none            READY
+      Encr: AES-CBC, keysize: 256, PRF: SHA256, Hash: SHA256, DH Grp:14, Auth sign: PSK, Auth verify: PSK
+      Life/Active Time: 28800/11565 sec
+
+Tunnel-id Local                 Remote                fvrf/ivrf            Status
+2         192.168.10.2/4500     198.51.100.20/4500    none/none            READY
+      Encr: AES-CBC, keysize: 256, PRF: SHA256, Hash: SHA256, DH Grp:14, Auth sign: PSK, Auth verify: PSK
+      Life/Active Time: 28800/11560 sec
+
+ IPv6 Crypto IKEv2  SA
+

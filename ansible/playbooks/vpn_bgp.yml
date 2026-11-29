@@ -1,32 +1,56 @@
 ---
-# Builds the on-prem side of the AWS Site-to-Site VPN from Terraform outputs.
-# Run after: terraform output -json > ../ansible/aws_vpn.json
-- name: Configure IPsec + BGP to AWS on the IOS-XE edge
+# Builds the on-prem side of the AWS Site-to-Site VPN from Terraform outputs, then
+# brings up iBGP from the Huawei core so the rest of the lab learns the AWS prefixes.
+#
+# Run after: (cd ../terraform && terraform output -json) > aws_vpn.json
+- name: IPsec + eBGP to AWS on the IOS-XE edge
   hosts: vpn_edge
   gather_facts: false
+  tags: [vpn, bgp]
   vars:
-    tf: "{{ lookup('file', playbook_dir + '/../aws_vpn.json') | from_json }}"
+    tf: "{{ lookup('ansible.builtin.file', playbook_dir + '/../aws_vpn.json') | from_json }}"
     vpn: "{{ tf.vpn_tunnels.value }}"
   tasks:
     - name: Render and push VPN/BGP config
       cisco.ios.ios_config:
-        src: ../templates/iosxe_vpn_bgp.j2
+        src: ../templates/ios_xe/vpn_bgp.j2
         save_when: modified
-      register: push
+      register: vpn_push
 
-    - name: Wait for BGP to establish
+    - name: Show what changed
+      ansible.builtin.debug:
+        var: vpn_push.updates
+      when: vpn_push.updates is defined
+
+    - name: Wait for both AWS BGP sessions to be Established
       cisco.ios.ios_command:
-        commands: show ip bgp summary
+        commands: "show bgp ipv4 unicast neighbors {{ vpn[item].inside_aws_ip }} | include BGP state"
         wait_for:
-          - result[0] contains {{ vpn.tunnel1.inside_aws_ip }}
-        retries: 10
+          - result[0] contains Established
+        retries: 20
         interval: 15
+      loop: [tunnel1, tunnel2]
+      when: not ansible_check_mode
 
-- name: Configure Huawei CE core to peer with the edge
-  hosts: huawei_core
+- name: IBGP to the edge on the Huawei VRP core
+  hosts: core
   gather_facts: false
+  tags: [bgp]
   tasks:
     - name: Render and push VRP BGP config
       community.network.ce_config:
-        src: ../templates/vrp_bgp.j2
+        src: ../templates/vrp/bgp.j2
         save: true
+      register: vrp_push
+
+    - name: Wait for iBGP to the edge to be Established
+      community.network.ce_command:
+        commands: "display bgp peer {{ item.ip }} verbose | include BGP current state"
+        wait_for:
+          - result[0] contains Established
+        retries: 20
+        interval: 15
+      loop: "{{ ibgp_peers }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: not ansible_check_mode

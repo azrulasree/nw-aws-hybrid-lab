@@ -1,0 +1,12 @@
+# Optional: keep state in S3 instead of on your laptop.
+# Copy to backend.tf, create the bucket once by hand (it must outlive `terraform destroy`),
+# then run `terraform init -migrate-state`.
+terraform {
+  backend "s3" {
+    bucket       = "CHANGEME-tfstate"
+    key          = "nw-aws-hybrid-lab/terraform.tfstate"
+    region       = "ap-southeast-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}

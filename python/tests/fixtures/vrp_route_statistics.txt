@@ -1,0 +1,8 @@
+ Summary Prefixes : 11
+ Proto      route       active      added       deleted     freed
+            routes      routes      routes      routes      routes
+ DIRECT     7           7           7           0           0
+ STATIC     0           0           0           0           0
+ BGP        4           4           4           0           0
+ OSPF       0           0           0           0           0
+ Total      11          11          11          0           0
